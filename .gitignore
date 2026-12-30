@@ -8,11 +8,13 @@ __pycache__/
 *.log
 .DS_Store
 
-# Virtual environments & local model/dataset artifacts
+# Virtual environments, models, and raw/preprocessed large datasets
 envs/
 venv/
 models/
 datasets/*.json
+!datasets/example.json
+benchmarks/results_*/
 *.safetensors
 *.bin
 *.pt

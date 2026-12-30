@@ -144,7 +144,7 @@ async def run(a):
                 await asyncio.sleep(1)
             else:raise TimeoutError('vLLM startup')
             async def observe():
-                child=await asyncio.create_subprocess_exec(str(PY),'/root/servicekv_long/observer.py',str(run),str(cache),client.BASE,'20',a.mode)
+                child=await asyncio.create_subprocess_exec(str(PY),str(ROOT/'observer.py'),str(run),str(cache),client.BASE,'20',a.mode)
                 try:
                     while True:
                         assert child.returncode is None,'independent observer exited'

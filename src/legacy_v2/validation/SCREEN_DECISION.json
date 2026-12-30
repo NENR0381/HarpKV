@@ -1,7 +1,0 @@
-{
-  "proceed1500": true,
-  "mean_TTFT_ratio": 0.9858765152300791,
-  "p95_ratio": 0.981181715390339,
-  "TPOT_ratio": 0.9878163080332888,
-  "rule": "Preselected screening: meanTTFT improves>=1%, P95 not worse>5%, TPOT not worse>2%; one pair not significance"
-}
