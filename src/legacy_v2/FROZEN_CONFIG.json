@@ -1,0 +1,49 @@
+{
+  "model": "/home/hcy/vllm_lmcache/models/Qwen2.5-1.5B-Instruct",
+  "hbm_GiB": 3,
+  "dram_GiB": 6,
+  "requests": 1500,
+  "alpha": 5.0,
+  "trace_warmup_requests": 18,
+  "input_source": "/mnt/data/hcy/ServiceKVJointBaseline_20261114/inputs.json",
+  "dataset": "Qwen Bailian To-C TraceA, synthetic tokens preserving anonymous prefix identities and target lengths",
+  "hbm_policy": "fixed mean1024 Tokens, last32 requests, short-request credit sharing; active KV intact",
+  "dram_policy": "generated HBM-rejected suffix only; full startup then read-consumption stack P95 reserve, last128 completed requests, refreshed every16 completions; actual staging, same LRU",
+  "SSD_policy": "all full computed Prefill+Decode blocks persist regardless of HBM/DRAM admission",
+  "baselines": [
+    "vLLM0.11.2 official CPU OffloadingConnector with common D2H dependency correction, no our cache/admission/scheduling policies"
+  ],
+  "group_order": [
+    "ours"
+  ],
+  "repetitions": 1,
+  "check_interval_seconds": 1800,
+  "estimated_arrival_span_seconds": 2939.83,
+  "pressure": "Same content/targets/bursts; interarrival gaps5/3 of current alpha3, offered rate60% of alpha3",
+  "selection_rule": "User requested HBM3GiB DRAM6GiB time_scale5, 1500 full Decode requests, one run per group",
+  "medium": "NVMe ours; official CPU offload without SSD backing",
+  "correctness_amendment": "Gate attempt0: official CPU restore changed one repeated output while LMCache matched cold outputs. Installed Official lacks D2H producer-stream wait. Apply same isolated wait_stream dependency as ours to official CPU baseline, rerun all gates; no LRU, quota, scheduling or performance parameter changes. No installed core files modified.",
+  "qualifications": [
+    "Single round, no significance claim",
+    "Official CPU offload has no SSD backing, our complete computed KV persists",
+    "Same source/correctness dependency, same2000 input and arrival targets; no independent dataset claim",
+    "All raw output tokens retained; gate exact equality required, full concurrent bitwise equivalence not assumed"
+  ],
+  "comparison": "Same full integrated cache/reservation/stream32-100ms as previous DRAM8 run; DRAM capacity6GiB; no new unvalidated polling or publication changes",
+  "decode_reservation": {
+    "enabled_for": "ours only",
+    "type": "known target length, logical future-growth reservation",
+    "queue_reorder": false
+  },
+  "staging": {
+    "enabled_for": "ours only",
+    "chunk_blocks": 32,
+    "max_write_inflight_blocks": 128,
+    "max_coalesce_ms": 100,
+    "deadline": "next safe poll, not hard realtime",
+    "extra_payload_buffers": 0
+  },
+  "time_scale": 5.0,
+  "predecessor": "/mnt/data/hcy/ServiceKVIntegratedScale5_20261115",
+  "variant": "fast"
+}

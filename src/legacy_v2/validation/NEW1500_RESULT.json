@@ -1,0 +1,119 @@
+{
+  "strategy": "ours",
+  "requests": 1500,
+  "measurement_requests": 1482,
+  "failed": 0,
+  "unfinished": 0,
+  "TTFT_ms": {
+    "n": 1482,
+    "mean": 354.0941368394062,
+    "p50": 112.954674,
+    "p95": 1575.650619,
+    "p99": 2753.164286
+  },
+  "TPOT_ms": {
+    "n": 1482,
+    "mean": 16.961922266979233,
+    "p50": 15.82215263790447,
+    "p95": 24.51476628784119,
+    "p99": 34.2142727844523
+  },
+  "ITL_ms": {
+    "n": 540822,
+    "mean": 17.0893535200676,
+    "p50": 14.499401,
+    "p95": 19.517302,
+    "p99": 140.167161
+  },
+  "elapsed_s": 2288.795297127,
+  "output_tokens": 547934,
+  "output_tokens_per_s": 239.39842968385668,
+  "kv_device_read_bytes": 9747103744,
+  "kv_device_first_read_bytes": 8709406720,
+  "kv_device_repeat_read_bytes": 1037697024,
+  "kv_device_write_bytes": 62080614400,
+  "kv_read_calls": 21247,
+  "io_path_counts": {
+    "direct": 156572
+  },
+  "generation_admitted": 47374,
+  "generation_rejected": 87951,
+  "phase2_observed": true,
+  "hbm_GiB": 3,
+  "dram_GiB": 6,
+  "alpha": 5.0,
+  "medium": "NVMe",
+  "qualification": "Single run, same fixed arrival trace; storage architectures differ. vLLM official CPU offload has no disk KV backing. LMCache and ours use O_DIRECT and chunk16. Actual alpha5/time_scale5 NVMe comparison; same frozen cache methods.",
+  "official_drain": {
+    "kind": "drain",
+    "ns": 1491360198223295,
+    "counts": {
+      "stream_poll_cpu_ns": 7001476098,
+      "decode_reserve_decision_ns": 29061626,
+      "decode_reserve_decisions": 1962,
+      "stream_coalesce_wait_ns_sum": 5192061979039,
+      "stream_coalesce_wait_ns_max": 283182385,
+      "stream_coalesce_wait_samples": 135325,
+      "stream_write_batches": 14282,
+      "stream_forced_batches": 37,
+      "stream_batch_submit_cpu_ns": 871350364,
+      "written": 135325,
+      "hbm_retained_ineligible": 49012,
+      "decision_ns": 170350302,
+      "decisions": 135325,
+      "reject": 87951,
+      "suffix_eligible": 86313,
+      "admit": 47374,
+      "generated_first_consume": 3895,
+      "window_update_ns": 86182566,
+      "consume_blocks": 31360,
+      "read_complete": 21247,
+      "evicted_generation": 39632,
+      "evicted_read": 15063,
+      "bootstrap_stop": 1
+    },
+    "persistent_blocks": 135325,
+    "expected_blocks": 135325,
+    "missing_blocks": 0,
+    "missing_examples": [],
+    "staging": 0,
+    "reading": 0,
+    "active_refs": 0,
+    "controller_metadata_bytes": 7472331,
+    "window_metadata_shallow_bytes": 1446616,
+    "window_unique": 13137,
+    "window_events": 16384
+  },
+  "drain_rpc": {
+    "results": [
+      {
+        "strategy": "ours",
+        "counts": {
+          "stream_poll_cpu_ns": 7001466598,
+          "decode_reserve_decision_ns": 29061626,
+          "decode_reserve_decisions": 1962,
+          "stream_coalesce_wait_ns_sum": 5192061979039,
+          "stream_coalesce_wait_ns_max": 283182385,
+          "stream_coalesce_wait_samples": 135325,
+          "stream_write_batches": 14282,
+          "stream_forced_batches": 37,
+          "stream_batch_submit_cpu_ns": 871350364,
+          "written": 135325,
+          "hbm_retained_ineligible": 49012,
+          "decision_ns": 170350302,
+          "decisions": 135325,
+          "reject": 87951,
+          "suffix_eligible": 86313,
+          "admit": 47374,
+          "generated_first_consume": 3895,
+          "window_update_ns": 86182566,
+          "consume_blocks": 31360,
+          "read_complete": 21247,
+          "evicted_generation": 39632,
+          "evicted_read": 15063,
+          "bootstrap_stop": 1
+        }
+      }
+    ]
+  }
+}

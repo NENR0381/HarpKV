@@ -1,0 +1,10 @@
+{
+  "promoted": true,
+  "ratios": {
+    "mean_TTFT": 0.9393136289377768,
+    "P95_TTFT": 0.9403087681077764,
+    "TPOT": 0.9522836604531707
+  },
+  "rule": "meanTTFT>=1% improvement, P95 no>5% regression, TPOT no>2% regression, exact frozen gates and full persistence/ref audit",
+  "qualification": "Single1500 run vs previous same configuration; no statistical significance or full bitwise output guarantee."
+}

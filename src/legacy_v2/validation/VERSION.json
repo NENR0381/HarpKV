@@ -1,0 +1,24 @@
+{
+  "version": "ServiceKV-engineering-v2-20261116",
+  "status": "validated single-run candidate",
+  "model": "Qwen2.5-1.5B-Instruct BF16",
+  "HBM_GiB": 3,
+  "DRAM_GiB": 6,
+  "time_scale": 5,
+  "requests": 1500,
+  "unchanged": [
+    "mean1024/W32",
+    "suffixP95/W128",
+    "unifiedLRU",
+    "growth reservation",
+    "stream32/100ms/max128",
+    "I/O and log granularity"
+  ],
+  "changes": [
+    "gate/drain full-set audit; constant-cost runtime conservation",
+    "lazy hash and generation-only suffix annotation",
+    "skip empty poll/flush",
+    "write-inflight counter audited at gates/drain",
+    "immutable CPU pool alignment validated once; actualI/O size/ref/epoch checks retained"
+  ]
+}

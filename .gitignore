@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.bak*
+*.before_*
+*.swp
+*.tmp
+*.log
+.DS_Store
+
+# Virtual environments & local model/dataset artifacts
+envs/
+venv/
+models/
+datasets/*.json
+*.safetensors
+*.bin
+*.pt
+*.tar
+*.tar.gz
+*.zip
