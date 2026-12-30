@@ -205,7 +205,7 @@ def main():
         )
         if not a.no_adaptive_write:
             cfg.update(SERVICEKV_ADAPTIVE_WRITE='1', SERVICEKV_ADAPTIVE_W_MAX='8')
-    elif canonical == 'vllm' and a.dataset != 'traceA':
+    elif canonical == 'vllm':
         cfg['SERVICEKV_PACKAGE_STRICT'] = '1'
     elif canonical == 'bidaw':
         cfg.update(
