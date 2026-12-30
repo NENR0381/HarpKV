@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified launcher for HarpKV and all compared methods across four workloads."""
+"""Unified launcher for HarpKV and all compared baselines across four workloads."""
 import argparse
 import json
 import os
@@ -9,12 +9,12 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / 'src'))
 DEFAULT_PY = ROOT / 'envs/serve/bin/python'
 
-# Seven paper methods plus backwards-compatible aliases
 METHOD_ALIASES = {
-    'vllm': 'official_tiering',
-    'official_tiering': 'official_tiering',
+    'vllm': 'vllm',
+    'official_tiering': 'vllm',
     'bidaw': 'bidaw',
     'wild': 'wild',
     'kvcache_wild': 'wild',
@@ -23,10 +23,8 @@ METHOD_ALIASES = {
     'vllm_io': 'vllm_io',
     'harpkv': 'harpkv',
     'servicekv': 'harpkv',
-    'lmcache': 'lmcache',
 }
 
-# Paper default configurations per workload (Qwen3-14B BF16)
 WORKLOAD_DEFAULTS = {
     'traceA':   dict(scale=2.5,  requests=1500, warmup=100, hbm=18.0, dram=54.0),
     'traceB':   dict(scale=3.5,  requests=3000, warmup=300, hbm=18.0, dram=54.0),
@@ -40,16 +38,16 @@ IO_OPT_METHODS = {'harpkv', 'vllm_io'}
 
 def main():
     p = argparse.ArgumentParser(
-        description='Run HarpKV and baseline KV caching benchmarks across Trace A, Trace B, ShareGPT, and Mooncake.'
+        description='Run HarpKV and compared baselines across Trace A, Trace B, ShareGPT, and Mooncake.'
     )
     p.add_argument('method', choices=tuple(METHOD_ALIASES.keys()))
     p.add_argument('--dataset', choices=tuple(WORKLOAD_DEFAULTS.keys()), default='traceA')
-    p.add_argument('--dataset-path', type=Path, default=None, help='Optional override path to dataset JSON')
+    p.add_argument('--dataset-path', type=Path, default=None, help='Override path to dataset JSON')
     p.add_argument('--scale', type=float, default=None, help='Inter-arrival time scale factor')
     p.add_argument('--workdir', type=Path, required=True, help='Output and KV cache directory (separate data volume)')
     p.add_argument('--model', type=Path, default=ROOT / 'models/Qwen3-14B', help='Path to local model directory')
     p.add_argument('--requests', type=int, default=None, help='Total requests including warmup')
-    p.add_argument('--warmup', type=int, default=None, help='Number of warmup requests')
+    p.add_argument('--warmup', type=int, default=None, help='Number of trace_warmup requests')
     p.add_argument('--hbm', type=float, default=None, help='GPU memory KV cache budget (GiB)')
     p.add_argument('--dram', type=float, default=None, help='Host DRAM KV cache budget (GiB)')
     p.add_argument('--max-model-len', type=int, default=20480, help='Maximum sequence length')
@@ -57,13 +55,14 @@ def main():
     p.add_argument('--read-workers', type=int, default=None)
     p.add_argument('--write-workers', type=int, default=None)
     p.add_argument('--adaptive-write', action='store_true',
-                   help='Force-enable Adaptive Write Control (already enabled by default for harpkv and vllm_io)')
+                   help='Enable Adaptive Write Control (enabled by default for harpkv and vllm_io)')
     p.add_argument('--no-adaptive-write', action='store_true',
                    help='Disable Adaptive Write Control for sensitivity testing')
-    p.add_argument('--python', type=Path, default=None, help='Python interpreter for runner subprocess')
+    p.add_argument('--python', type=Path, default=None,
+                   help='Python interpreter for runner, vLLM server, and observer subprocesses')
     p.add_argument('--set', action='append', default=[], help='Override env KEY=VAL')
     p.add_argument('--dry-run', action='store_true',
-                   help='Print resolved command and environment without launching vLLM (works without GPU/datasets)')
+                   help='Print resolved command and environment without launching vLLM')
     a = p.parse_args()
 
     canonical = METHOD_ALIASES[a.method]
@@ -99,21 +98,22 @@ def main():
     if a.adaptive_write and canonical not in SERVICEKV_BASED_METHODS:
         p.error('--adaptive-write is only available for HarpKV/ablation methods')
 
-    runner_mode = 'servicekv' if canonical in SERVICEKV_BASED_METHODS else canonical
-    if canonical in ('bidaw', 'wild'):
-        name = 'bidaw_fixed' if canonical == 'bidaw' else 'kvcache_wild'
-        runner = ROOT / f'benchmark_runner_{name}_20261207.py'
-        flags = ['--mode', 'bidaw', '--dataset-path', str(dataset)]
-    elif a.dataset == 'mooncake':
-        runner = ROOT / 'benchmark_runner_parameter_mooncake.py'
-        flags = ['--mode', runner_mode, '--dataset-path', str(dataset)]
+    runners_dir = ROOT / 'benchmarks/runners'
+    if canonical == 'bidaw':
+        runner = runners_dir / 'run_bidaw.py'
+        runner_mode = 'bidaw'
+    elif canonical == 'wild':
+        runner = runners_dir / 'run_kvcache_wild.py'
+        runner_mode = 'wild'
     else:
-        runner = ROOT / f'benchmark_runner_parameter_{a.dataset}_20261122.py'
-        flags = ['--mode', runner_mode]
+        runner = runners_dir / 'run_tiering.py'
+        runner_mode = 'servicekv' if canonical in SERVICEKV_BASED_METHODS else 'official_tiering'
 
     tag = f'{a.dataset}_{canonical}_{time.time_ns()}'
     cmd = [
-        str(py_bin), str(runner), *flags,
+        str(py_bin), str(runner),
+        '--mode', runner_mode,
+        '--dataset-path', str(dataset),
         '--run-id', tag,
         '--requests', str(requests),
         '--trace-warmup', str(warmup),
@@ -127,7 +127,7 @@ def main():
 
     env = {
         k: v for k, v in os.environ.items()
-        if not k.startswith(('SERVICEKV_', 'BIDAW_', 'WA_', 'LMCACHE_', 'PYTHONPATH'))
+        if not k.startswith(('SERVICEKV_', 'BIDAW_', 'WA_', 'PYTHONPATH'))
     }
 
     default_read = 4 if canonical in IO_OPT_METHODS else 16
@@ -205,7 +205,7 @@ def main():
         )
         if not a.no_adaptive_write:
             cfg.update(SERVICEKV_ADAPTIVE_WRITE='1', SERVICEKV_ADAPTIVE_W_MAX='8')
-    elif canonical == 'official_tiering' and a.dataset != 'traceA':
+    elif canonical == 'vllm' and a.dataset != 'traceA':
         cfg['SERVICEKV_PACKAGE_STRICT'] = '1'
     elif canonical == 'bidaw':
         cfg.update(
@@ -227,6 +227,7 @@ def main():
         method=canonical,
         dataset=a.dataset,
         dataset_path=str(dataset),
+        python=str(py_bin),
         command=cmd,
         settings=cfg,
         missing_dependencies=missing,
@@ -248,12 +249,13 @@ def main():
 
     env.update(cfg)
     env['PATH'] = str(py_bin.parent) + ':' + env.get('PATH', '')
-    site = ROOT / 'envs/serve/lib/python3.12/site-packages'
-    libraries = [site / 'torch/lib', *sorted((site / 'nvidia').glob('*/lib'))]
-    env['LD_LIBRARY_PATH'] = ':'.join(
-        [str(d) for d in libraries if d.is_dir()]
-        + ([env['LD_LIBRARY_PATH']] if env.get('LD_LIBRARY_PATH') else [])
-    )
+    site = py_bin.parent.parent / 'lib/python3.12/site-packages'
+    if site.is_dir():
+        libraries = [site / 'torch/lib', *sorted((site / 'nvidia').glob('*/lib'))]
+        env['LD_LIBRARY_PATH'] = ':'.join(
+            [str(d) for d in libraries if d.is_dir()]
+            + ([env['LD_LIBRARY_PATH']] if env.get('LD_LIBRARY_PATH') else [])
+        )
 
     gpu = subprocess.run(
         [str(py_bin), '-c', 'import torch; assert torch.cuda.is_available(), "CUDA GPU required"'],
@@ -263,23 +265,22 @@ def main():
         return gpu.returncode
 
     fd = None
-    if canonical != 'lmcache':
-        if hasattr(os, 'memfd_create'):
-            fd = os.memfd_create(tag, os.MFD_CLOEXEC)
-        else:
-            import ctypes
-            create = ctypes.CDLL(None, use_errno=True).memfd_create
-            create.argtypes = [ctypes.c_char_p, ctypes.c_uint]
-            create.restype = ctypes.c_int
-            fd = create(os.fsencode(tag), 1)  # MFD_CLOEXEC
-            if fd < 0:
-                err = ctypes.get_errno()
-                raise OSError(err, os.strerror(err))
-        os.ftruncate(fd, int(dram * 2**30))
-        env['SERVICEKV_OFFLOAD_MEMFD'] = f'/proc/{os.getpid()}/fd/{fd}'
+    if hasattr(os, 'memfd_create'):
+        fd = os.memfd_create(tag, os.MFD_CLOEXEC)
+    else:
+        import ctypes
+        create = ctypes.CDLL(None, use_errno=True).memfd_create
+        create.argtypes = [ctypes.c_char_p, ctypes.c_uint]
+        create.restype = ctypes.c_int
+        fd = create(os.fsencode(tag), 1)  # MFD_CLOEXEC
+        if fd < 0:
+            err = ctypes.get_errno()
+            raise OSError(err, os.strerror(err))
+    os.ftruncate(fd, int(dram * 2**30))
+    env['SERVICEKV_OFFLOAD_MEMFD'] = f'/proc/{os.getpid()}/fd/{fd}'
 
     try:
-        from queue_io_observer import run_observed
+        from common.queue_io_observer import run_observed
         return run_observed(cmd, ROOT, env, work, tag)
     finally:
         if fd is not None:

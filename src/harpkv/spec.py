@@ -24,15 +24,16 @@ class ServiceKVTieringManager(TieringOffloadingManager):
         self.sk_optional = OrderedDict()  # subset of sk_retained, oldest first
         self.sk_read=set();self.sk_consumed=set();self.sk_persisted=set();self.sk_restored=set()
         self.sk_reject_pending=set();self.sk_phase=('bootstrap' if FLAGS['dynamic'] else ('suffix_eager' if FLAGS['suffix'] else 'native'));self.sk_reserve=ReadReserve()
+        self.sk_block_bytes=int(config.get('servicekv_block_bytes') or getattr(self.primary_tier,'_block_size',0))
         self.sk_fixed_gib=os.environ.get('SERVICEKV_FIXED_RESERVE_GIB')
-        self.sk_fixed_blocks=None if self.sk_fixed_gib is None else int(float(self.sk_fixed_gib)*2**30//int(config.get('servicekv_block_bytes',2359296)))
+        self.sk_fixed_blocks=None if self.sk_fixed_gib is None else int(float(self.sk_fixed_gib)*2**30//max(1,self.sk_block_bytes))
         if self.sk_fixed_blocks is not None:
+            assert self.sk_block_bytes > 0, 'servicekv_block_bytes required for fixed reserve'
             assert FLAGS['dynamic'] and not FLAGS['write_cap']  # Study: same read-shard IO for fixed/dynamic controls
             self.sk_phase='fixed'
         self.sk_live_requests=set()
         self.sk_log=config.get('servicekv_log');self.sk_last_log=0
         self.sk_capacity=self.primary_tier._num_chunks
-        self.sk_block_bytes=int(config.get('servicekv_block_bytes',0))
         if FLAGS['dynamic'] and os.getenv('SERVICEKV_DRAM_OVERFLOW') == '1':
             from .lite import install_overflow, OrderedKeys
             self.sk_retained = OrderedKeys()

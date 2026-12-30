@@ -23,7 +23,8 @@ def install(m):
  def key_id(k):return bytes(k).hex() if isinstance(k,(bytes,bytearray)) else repr(k)
  def kk(keys):return [key_id(k) for k in keys]
  def role(k):return 'generated_retained' if k in m.sk_retained else ('consumed_read' if k in m.sk_read and k in m.sk_consumed else ('unconsumed_read' if k in m.sk_read else ('generated_staging' if k in m.sk_generated else 'other')))
- t.emit('init',capacity_blocks=m.sk_capacity,block_bytes=2359296,scope='Full identity metadata only; no payload copies or cache decisions')
+ block_bytes=m.sk_block_bytes or getattr(m.primary_tier,'_block_size',0)
+ t.emit('init',capacity_blocks=m.sk_capacity,block_bytes=block_bytes,scope='Full identity metadata only; no payload copies or cache decisions')
  old=m.sk_evicted
  def evicted(keys,cause):
   keys=tuple(keys);t.emit('evict',keys=kk(keys),roles=[role(k) for k in keys],cause=cause);return old(keys,cause)
